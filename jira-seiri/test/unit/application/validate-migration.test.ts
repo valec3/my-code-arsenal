@@ -84,7 +84,7 @@ function item(overrides: Partial<MigrationItem> & { local_ref: string }): Migrat
 }
 
 function migration(items: MigrationItem[]): MigrationFile {
-  return { version: 1, project: 'endogastro', items };
+  return { version: 1, project: 'acme-app', items };
 }
 
 const OPTIONS = { file: 'migrations/test.json' };

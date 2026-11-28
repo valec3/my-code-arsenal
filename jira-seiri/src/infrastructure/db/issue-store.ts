@@ -14,6 +14,11 @@ interface IssueRow {
   status: string;
   priority: string | null;
   story_points: number | null;
+  labels: string | null;
+  assignee_account_id: string | null;
+  assignee_display_name: string | null;
+  sprint_id: number | null;
+  sprint_name: string | null;
   jira_created_at: string | null;
   jira_updated_at: string | null;
 }
@@ -33,16 +38,20 @@ interface SimilarRow {
 
 const ISSUE_COLUMNS = `key, project_key, parent_key, summary, description, issue_type,
                        hierarchy_level, status, priority, story_points,
+                       labels, assignee_account_id, assignee_display_name,
+                       sprint_id, sprint_name,
                        jira_created_at, jira_updated_at`;
 
 const UPSERT_ISSUE = `
   INSERT INTO issues (
     key, project_key, parent_key, summary, description, issue_type,
     hierarchy_level, status, priority, story_points,
+    labels, assignee_account_id, assignee_display_name, sprint_id, sprint_name,
     jira_created_at, jira_updated_at, synced_at
   ) VALUES (
     @key, @projectKey, @parentKey, @summary, @description, @issueType,
     @hierarchyLevel, @status, @priority, @storyPoints,
+    @labels, @assigneeAccountId, @assigneeName, @sprintId, @sprintName,
     @jiraCreatedAt, @jiraUpdatedAt, CURRENT_TIMESTAMP
   )
   ON CONFLICT(key) DO UPDATE SET
@@ -55,6 +64,11 @@ const UPSERT_ISSUE = `
     status = excluded.status,
     priority = excluded.priority,
     story_points = excluded.story_points,
+    labels = excluded.labels,
+    assignee_account_id = excluded.assignee_account_id,
+    assignee_display_name = excluded.assignee_display_name,
+    sprint_id = excluded.sprint_id,
+    sprint_name = excluded.sprint_name,
     jira_created_at = excluded.jira_created_at,
     jira_updated_at = excluded.jira_updated_at,
     synced_at = CURRENT_TIMESTAMP
@@ -207,6 +221,11 @@ function toIssueParams(issue: Issue): Record<string, unknown> {
     status: issue.status,
     priority: issue.priority,
     storyPoints: issue.storyPoints,
+    labels: JSON.stringify(issue.labels ?? []),
+    assigneeAccountId: issue.assigneeAccountId ?? null,
+    assigneeName: issue.assigneeName ?? null,
+    sprintId: issue.sprintId ?? null,
+    sprintName: issue.sprintName ?? null,
     jiraCreatedAt: issue.jiraCreatedAt,
     jiraUpdatedAt: issue.jiraUpdatedAt,
   };
@@ -224,7 +243,24 @@ function mapRow(row: IssueRow): Issue {
     status: row.status,
     priority: row.priority,
     storyPoints: row.story_points,
+    labels: parseLabels(row.labels),
+    assigneeAccountId: row.assignee_account_id,
+    assigneeName: row.assignee_display_name,
+    sprintId: row.sprint_id,
+    sprintName: row.sprint_name,
     jiraCreatedAt: row.jira_created_at,
     jiraUpdatedAt: row.jira_updated_at,
   };
+}
+
+function parseLabels(raw: string | null): string[] {
+  if (!raw) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
 }

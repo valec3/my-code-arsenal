@@ -55,7 +55,7 @@ describe('pullProject', () => {
     const result = await pullProject(
       { gateway: gatewayWith(searchIssues), store },
       {
-        project: 'endogastro',
+        project: 'acme-app',
         projectKey: 'ENG',
         host: 'https://acme.atlassian.net',
         days: 30,
@@ -79,7 +79,7 @@ describe('pullProject', () => {
     await pullProject(
       { gateway: gatewayWith(searchIssues), store: memoryStore() },
       {
-        project: 'endogastro',
+        project: 'acme-app',
         projectKey: 'ENG',
         host: 'https://acme.atlassian.net',
         days: 30,

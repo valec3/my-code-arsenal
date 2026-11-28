@@ -10,6 +10,8 @@ export interface JiraIssueFieldsDto {
   status?: { name?: string };
   priority?: { name?: string };
   parent?: { key?: string };
+  labels?: string[];
+  assignee?: { accountId?: string; displayName?: string } | null;
   created?: string;
   updated?: string;
   [key: string]: unknown;
@@ -45,6 +47,7 @@ export interface JiraFieldDto {
   id: string;
   name: string;
   custom?: boolean;
+  schema?: { custom?: string };
 }
 
 export interface JiraCreateIssueResponseDto {

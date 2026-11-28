@@ -20,19 +20,24 @@ CREATE TABLE IF NOT EXISTS issue_types (
 );
 
 CREATE TABLE IF NOT EXISTS issues (
-    key              TEXT PRIMARY KEY,
-    project_key      TEXT NOT NULL,
-    parent_key       TEXT,
-    summary          TEXT NOT NULL,
-    description      TEXT,
-    issue_type       TEXT NOT NULL,
-    hierarchy_level  INTEGER NOT NULL DEFAULT 0,
-    status           TEXT NOT NULL DEFAULT 'To Do',
-    priority         TEXT,
-    story_points     REAL,
-    jira_created_at  DATETIME,
-    jira_updated_at  DATETIME,
-    synced_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    key                   TEXT PRIMARY KEY,
+    project_key           TEXT NOT NULL,
+    parent_key            TEXT,
+    summary               TEXT NOT NULL,
+    description           TEXT,
+    issue_type            TEXT NOT NULL,
+    hierarchy_level       INTEGER NOT NULL DEFAULT 0,
+    status                TEXT NOT NULL DEFAULT 'To Do',
+    priority              TEXT,
+    story_points          REAL,
+    labels                TEXT NOT NULL DEFAULT '[]',
+    assignee_account_id   TEXT,
+    assignee_display_name TEXT,
+    sprint_id             INTEGER,
+    sprint_name           TEXT,
+    jira_created_at       DATETIME,
+    jira_updated_at       DATETIME,
+    synced_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (project_key) REFERENCES projects(key) ON DELETE CASCADE
 );
 
@@ -103,9 +108,12 @@ CREATE INDEX IF NOT EXISTS idx_issues_parent     ON issues(parent_key);
 CREATE INDEX IF NOT EXISTS idx_issues_status     ON issues(status);
 CREATE INDEX IF NOT EXISTS idx_issues_type_level ON issues(hierarchy_level, issue_type);
 CREATE INDEX IF NOT EXISTS idx_issues_updated    ON issues(jira_updated_at);
+CREATE INDEX IF NOT EXISTS idx_issues_assignee   ON issues(assignee_account_id);
+CREATE INDEX IF NOT EXISTS idx_issues_sprint     ON issues(sprint_id);
 CREATE INDEX IF NOT EXISTS idx_links_source      ON issue_links(source_key);
 CREATE INDEX IF NOT EXISTS idx_links_target      ON issue_links(target_key);
 CREATE INDEX IF NOT EXISTS idx_items_migration   ON migration_items(migration_filename);
 CREATE INDEX IF NOT EXISTS idx_items_status      ON migration_items(status);
 
 INSERT OR IGNORE INTO schema_version (version) VALUES (1);
+INSERT OR IGNORE INTO schema_version (version) VALUES (2);

@@ -26,14 +26,14 @@ La IA **nunca** llama a la API de Jira. Solo genera un JSON que vos revisás en 
 
 ## Estado
 
-Fase 10 — `sprint-start`. Disponible: `seiri init`, `seiri pull`, `seiri validate`, `seiri apply`, `seiri transition`, `seiri users`, `seiri assign`, `seiri sprints`, `seiri sprint-create`, `seiri sprint-start` y `seiri sprint-move`.
+CLI completo para gestión técnica y de liderazgo (Tech Lead / CTO / PM). Disponible: `seiri init`, `seiri pull`, `seiri validate`, `seiri apply`, `seiri transition`, `seiri users`, `seiri assign`, `seiri sprints`, `seiri sprint-create`, `seiri sprint-start`, `seiri sprint-close`, `seiri sprint-move`, `seiri issues`, `seiri audit` y `seiri standup`.
 
-- `pull` sincroniza proyecto, tipos de issue e issues a SQLite (upsert transaccional) y genera `.jira_context.md` con presupuesto de issues.
-- `validate` revisa el contrato v1, la jerarquía real del proyecto (desde `createmeta`) y los duplicados por similitud, sin tocar la red.
-- `apply` crea las issues en Jira, actualiza el cache local y registra la migración para que sea idempotente y retomable.
-- `transition` mueve issues existentes a otro estado usando las transiciones del workflow, sin inventar IDs.
-- `users` lista los usuarios asignables del proyecto y `assign` asigna issues existentes por `accountId`.
-- `sprints` lista los boards con sprints y sus sprints; `sprint-create` crea un sprint futuro, `sprint-start` lo inicia y `sprint-move` mueve issues existentes a un sprint.
+- `pull` sincroniza proyecto, tipos de issue e issues (incluyendo `labels`, `assignee` y `sprint`) a SQLite y genera `.jira_context.md`.
+- `validate` revisa el contrato v1, la jerarquía real del proyecto y los duplicados por similitud, sin tocar la red.
+- `apply` crea las issues en Jira (con `labels` y metadatos), actualiza el cache local y registra la migración de forma idempotente.
+- `transition`, `assign` y `sprint-move` ejecutan cambios en Jira (con `--dry-run`, `--json` y batching en `sprint-move`) y sincronizan el cache local (write-through).
+- `sprints`, `sprint-create`, `sprint-start` y `sprint-close` cubren el ciclo de vida completo de sprints.
+- `issues`, `audit` y `standup` corren 100% offline sobre SQLite (FTS5) para filtrar tickets, detectar WIP zombi, medir avance por épica y armar resúmenes de equipo.
 
 ## Requisitos
 
@@ -61,10 +61,10 @@ Son dos archivos, ambos ignorados por Git y ya creados en este repo:
 
    El API token se genera en https://id.atlassian.com/manage-profile/security/api-tokens
 
-2. `projects/endogastro/.env` — key del proyecto:
+2. `projects/acme-app/.env` — key del proyecto:
 
    ```dotenv
-   JIRA_PROJECT_KEY=ENG
+   JIRA_PROJECT_KEY=ACME
    ```
 
 Si te olvidás de reemplazar un valor de ejemplo, `seiri` lo detecta y te dice exactamente qué variable falta.
@@ -75,10 +75,10 @@ Para crear otro proyecto: `npx tsx src/cli.ts init <nombre>` y después copiá `
 
 ```bash
 # crea projects/<nombre>/ con su .env.example y su base local (idempotente)
-npx tsx src/cli.ts init endogastro
+npx tsx src/cli.ts init acme-app
 
-# Jira -> SQLite + projects/endogastro/.jira_context.md
-npx tsx src/cli.ts pull endogastro
+# Jira -> SQLite + projects/acme-app/.jira_context.md
+npx tsx src/cli.ts pull acme-app
 
 npx tsx src/cli.ts --help
 npx tsx src/cli.ts --version
@@ -93,10 +93,10 @@ npx tsx src/cli.ts --version
 Sincroniza Jira con la base local y escribe `projects/<nombre>/.jira_context.md`.
 
 ```bash
-npx tsx src/cli.ts pull endogastro                  # ultimos 30 dias
-npx tsx src/cli.ts pull endogastro --days 7
-npx tsx src/cli.ts pull endogastro --jql 'project = ENG AND status != Done'
-npx tsx src/cli.ts pull endogastro --max-issues 80
+npx tsx src/cli.ts pull acme-app                  # ultimos 30 dias
+npx tsx src/cli.ts pull acme-app --days 7
+npx tsx src/cli.ts pull acme-app --jql 'project = ACME AND status != Done'
+npx tsx src/cli.ts pull acme-app --max-issues 80
 ```
 
 - El upsert es transaccional y no borra issues fuera de la ventana: el cache se va completando con cada pull.
@@ -161,9 +161,9 @@ Garantías:
 Mueve issues existentes a otro estado. Jira no acepta el nombre del estado: hay que pedir las transiciones disponibles del issue y aplicar el ID. `--dry-run` hace ese GET y muestra el plan sin escribir.
 
 ```bash
-npx tsx src/cli.ts transition endogastro ENG-337 ENG-338 --to Done --dry-run
-npx tsx src/cli.ts transition endogastro ENG-337 ENG-338 --to Done
-npx tsx src/cli.ts transition endogastro ENG-337 --to Done --json
+npx tsx src/cli.ts transition acme-app ACME-101 ACME-102 --to Done --dry-run
+npx tsx src/cli.ts transition acme-app ACME-101 ACME-102 --to Done
+npx tsx src/cli.ts transition acme-app ACME-101 --to Done --json
 ```
 
 Garantías:
@@ -184,8 +184,8 @@ Garantías:
 Lista los usuarios asignables del proyecto con su `accountId`. Jira Cloud suele ocultar el email por privacidad; en ese caso se muestra `(email oculto)`.
 
 ```bash
-npx tsx src/cli.ts users endogastro
-npx tsx src/cli.ts users endogastro --json
+npx tsx src/cli.ts users acme-app
+npx tsx src/cli.ts users acme-app --json
 ```
 
 Requiere el permiso **Browse users and groups**. Si la lista sale vacía, revisá ese permiso en Jira.
@@ -195,9 +195,9 @@ Requiere el permiso **Browse users and groups**. Si la lista sale vacía, revis�
 Asigna issues existentes a un usuario por `accountId`. No se asigna por email ni por nombre: el `accountId` es el identificador estable de Jira Cloud.
 
 ```bash
-npx tsx src/cli.ts assign endogastro <accountId> ENG-346 ENG-347 --dry-run
-npx tsx src/cli.ts assign endogastro <accountId> ENG-346 ENG-347
-npx tsx src/cli.ts assign endogastro <accountId> ENG-346 --json
+npx tsx src/cli.ts assign acme-app <accountId> ACME-101 ACME-102 --dry-run
+npx tsx src/cli.ts assign acme-app <accountId> ACME-101 ACME-102
+npx tsx src/cli.ts assign acme-app <accountId> ACME-101 --json
 ```
 
 Garantías:
@@ -205,7 +205,7 @@ Garantías:
 - **Sin inventos:** solo usa el `accountId` recibido; no resuelve nombres ni emails.
 - **Parcial:** si una issue falla, sigue con las demás y devuelve exit `4`; si todas fallan, exit `2`.
 - **Dry-run:** muestra el plan sin escribir en Jira.
-- **Cache:** la asignación no se guarda en SQLite; `assign` no modifica el cache.
+- **Cache:** actualiza el responsable en SQLite (write-through) si la issue está cacheada.
 
 Requiere el permiso **Assign issues** sobre el proyecto.
 
@@ -220,9 +220,9 @@ Requiere el permiso **Assign issues** sobre el proyecto.
 Lista los boards con sprints del proyecto y sus sprints. Se aceptan boards `scrum` y `simple` (este último es el tipo que usa Jira para proyectos team-managed). Los boards Kanban no se consideran porque no usan sprints. Si hay más de un board válido, hay que elegir uno con `--board`.
 
 ```bash
-npx tsx src/cli.ts sprints endogastro
-npx tsx src/cli.ts sprints endogastro --board 7 --state active,future
-npx tsx src/cli.ts sprints endogastro --json
+npx tsx src/cli.ts sprints acme-app
+npx tsx src/cli.ts sprints acme-app --board 7 --state active,future
+npx tsx src/cli.ts sprints acme-app --json
 ```
 
 Garantías:
@@ -244,9 +244,9 @@ Requiere Jira Software y permiso para ver el board.
 Crea un sprint **futuro** en el board. Jira lo deja en estado `future` hasta que lo inicies desde la UI. Las fechas son opcionales y se aceptan como `YYYY-MM-DD` o ISO 8601.
 
 ```bash
-npx tsx src/cli.ts sprint-create endogastro --name "Verificacion feedback octubre" --start 2026-10-26 --end 2026-11-01 --dry-run
-npx tsx src/cli.ts sprint-create endogastro --name "Verificacion feedback octubre" --start 2026-10-26 --end 2026-11-01
-npx tsx src/cli.ts sprint-create endogastro --name "Sprint seco" --json
+npx tsx src/cli.ts sprint-create acme-app --name "Sprint Octubre" --start 2026-10-26 --end 2026-11-01 --dry-run
+npx tsx src/cli.ts sprint-create acme-app --name "Sprint Octubre" --start 2026-10-26 --end 2026-11-01
+npx tsx src/cli.ts sprint-create acme-app --name "Sprint seco" --json
 ```
 
 Garantías:
@@ -269,9 +269,9 @@ Requiere el permiso **Manage sprints**.
 Inicia un sprint en estado `future`. Si ya está `active`, lo saltea; si está `closed`, falla.
 
 ```bash
-npx tsx src/cli.ts sprint-start endogastro 69 --dry-run
-npx tsx src/cli.ts sprint-start endogastro 69
-npx tsx src/cli.ts sprint-start endogastro 69 --json
+npx tsx src/cli.ts sprint-start acme-app 69 --dry-run
+npx tsx src/cli.ts sprint-start acme-app 69
+npx tsx src/cli.ts sprint-start acme-app 69 --json
 ```
 
 Garantías:
@@ -289,14 +289,24 @@ Requiere el permiso **Manage sprints**.
 | `1` | El proyecto no tiene board con sprints o falló la API |
 | `2` | Sprint inexistente, cerrado o ID inválido |
 
-### sprint-move
+### sprint-close
 
-Mueve issues existentes a un sprint. Valida que el sprint exista en un board Scrum del proyecto y que no esté cerrado antes de escribir.
+Cierra un sprint activo. Si ya está `closed`, lo saltea; si está `future`, falla.
 
 ```bash
-npx tsx src/cli.ts sprint-move endogastro 5 ENG-353 ENG-354 --dry-run
-npx tsx src/cli.ts sprint-move endogastro 5 ENG-353 ENG-354
-npx tsx src/cli.ts sprint-move endogastro 5 ENG-353 --board 7 --json
+npx tsx src/cli.ts sprint-close acme-app 36 --dry-run
+npx tsx src/cli.ts sprint-close acme-app 36
+npx tsx src/cli.ts sprint-close acme-app 36 --json
+```
+
+### sprint-move
+
+Mueve issues existentes a un sprint en batches de hasta 50 keys (con fallback individual si un lote falla). Valida que el sprint exista en un board Scrum del proyecto y que no esté cerrado antes de escribir.
+
+```bash
+npx tsx src/cli.ts sprint-move acme-app 5 ACME-101 ACME-102 --dry-run
+npx tsx src/cli.ts sprint-move acme-app 5 ACME-101 ACME-102
+npx tsx src/cli.ts sprint-move acme-app 5 ACME-101 --board 7 --json
 ```
 
 Garantías:
@@ -305,7 +315,7 @@ Garantías:
 - **Sprint abierto:** rechaza sprints `closed` antes de mover.
 - **Parcial:** si una issue falla, sigue con las demás y devuelve exit `4`; si todas fallan, exit `2`.
 - **Dry-run:** resuelve el sprint y muestra el plan sin escribir.
-- **Cache:** la pertenencia al sprint no se guarda en SQLite; `sprint-move` no modifica el cache.
+- **Cache:** actualiza el sprint en SQLite (write-through) si la issue está cacheada.
 
 Requiere el permiso **Manage sprints** y que las issues pertenezcan al board.
 
@@ -315,9 +325,24 @@ Requiere el permiso **Manage sprints** y que las issues pertenezcan al board.
 | `2` | Ninguna se pudo mover o el sprint no es válido |
 | `4` | Parcial: mover las que quedaron y volver a correr |
 
+### Comandos de liderazgo técnico (100% offline sobre SQLite)
+
+```bash
+# Buscar y filtrar issues al instante sin tocar la red
+npx tsx src/cli.ts issues acme-app --status "In Progress,In Review"
+npx tsx src/cli.ts issues acme-app --assignee unassigned --epic ACME-100
+npx tsx src/cli.ts issues acme-app --search "auth" --json
+
+# Auditoría de salud: WIP zombi, backlog envejecido, huérfanas y avance por épica
+npx tsx src/cli.ts audit acme-app --stale-days 14 --backlog-days 60
+
+# Resumen diario/semanal: carga por persona, cuellos en Review y entregas recientes
+npx tsx src/cli.ts standup acme-app --days 7 --sprint 69
+```
+
 ## Después del pull
 
-1. Abrí `projects/endogastro/.jira_context.md` y verificá que estén tus epics, stories y subtasks con sus estados.
+1. Abrí `projects/acme-app/.jira_context.md` y verificá que estén tus epics, stories y subtasks con sus estados.
 2. Ese archivo es el contexto que el agente usará para escribir migraciones sin duplicar tickets.
 3. Escribí la migración, corré `seiri validate` y después `seiri apply --dry-run` para ver el plan. Recién ahí `seiri apply`.
 4. Si hace falta mover estados, usá `seiri transition` con `--dry-run` primero.

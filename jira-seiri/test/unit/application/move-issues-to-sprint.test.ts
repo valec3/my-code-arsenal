@@ -19,9 +19,9 @@ class FakeGateway {
   }
 
   async moveIssuesToSprint(sprintId: number, keys: readonly string[]): Promise<void> {
-    const key = keys[0];
-    if (this.failFor.has(key)) {
-      throw new SeiriError(`No existe la issue ${key}`, 'JIRA');
+    const bad = keys.find((key) => this.failFor.has(key));
+    if (bad) {
+      throw new SeiriError(`No existe la issue ${bad}`, 'JIRA');
     }
     this.moved.push({ sprintId, keys: [...keys] });
   }
@@ -29,7 +29,7 @@ class FakeGateway {
 
 function deps(sprintState = 'active') {
   const fake = new FakeGateway();
-  fake.boards = [{ id: 1, name: 'Endogastro', type: 'scrum' }];
+  fake.boards = [{ id: 1, name: 'Acme Board', type: 'scrum' }];
   fake.sprints = [
     {
       id: 5,
@@ -60,11 +60,8 @@ describe('moveIssuesToSprint', () => {
     });
 
     expect(report.ok).toBe(true);
-    expect(started).toBe('Endogastro:Sprint 5');
-    expect(fake.moved).toEqual([
-      { sprintId: 5, keys: ['ENG-353'] },
-      { sprintId: 5, keys: ['ENG-354'] },
-    ]);
+    expect(started).toBe('Acme Board:Sprint 5');
+    expect(fake.moved).toEqual([{ sprintId: 5, keys: ['ENG-353', 'ENG-354'] }]);
     expect(seen).toEqual(['ENG-353:MOVED', 'ENG-354:MOVED']);
   });
 
@@ -87,6 +84,45 @@ describe('moveIssuesToSprint', () => {
     ]);
     expect(report.results[1].error).toContain('ENG-404');
     expect(fake.moved).toHaveLength(2);
+  });
+
+  it('sincroniza el sprint en el cache local (write-through)', async () => {
+    const { gateway } = deps();
+    let upserted: any = null;
+    const store = {
+      getIssue: (key: string) =>
+        key === 'ENG-353'
+          ? {
+              key: 'ENG-353',
+              projectKey: 'ENG',
+              parentKey: null,
+              summary: 'Test',
+              description: '',
+              issueType: 'Task',
+              hierarchyLevel: 0,
+              status: 'To Do',
+              priority: null,
+              storyPoints: null,
+              jiraCreatedAt: null,
+              jiraUpdatedAt: null,
+            }
+          : null,
+      upsertIssue: (issue: any) => {
+        upserted = issue;
+      },
+    } as any;
+
+    await moveIssuesToSprint(gateway, 'ENG', ['ENG-353'], {
+      sprintId: 5,
+      store,
+      dryRun: false,
+    });
+
+    expect(upserted).toMatchObject({
+      key: 'ENG-353',
+      sprintId: 5,
+      sprintName: 'Sprint 5',
+    });
   });
 
   it('en dry-run valida el sprint pero no mueve', async () => {

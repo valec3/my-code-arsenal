@@ -462,4 +462,74 @@ describe('HttpJiraGateway', () => {
     expect(sprint).toMatchObject({ id: 69, state: 'active', boardId: 2 });
     expect(scope.isDone()).toBe(true);
   });
+
+  it('cierra un sprint activo', async () => {
+    let body: any;
+    const scope = nock(HOST)
+      .put(`${API_AGILE}/sprint/36`, (payload) => {
+        body = payload;
+        return true;
+      })
+      .reply(200, {
+        id: 36,
+        name: 'Sprint 4',
+        state: 'closed',
+        originBoardId: 2,
+      });
+
+    const sprint = await buildGateway().closeSprint({
+      id: 36,
+      name: 'Sprint 4',
+    });
+
+    expect(body).toEqual({ name: 'Sprint 4', state: 'closed' });
+    expect(sprint).toMatchObject({ id: 36, state: 'closed', boardId: 2 });
+    expect(scope.isDone()).toBe(true);
+  });
+
+  it('envia labels al crear issue y mapea labels, assignee y sprint activo al leer', async () => {
+    let createBody: any;
+    nock(HOST)
+      .post(`${API}/issue`, (payload) => {
+        createBody = payload;
+        return true;
+      })
+      .reply(201, { id: '10002', key: 'ENG-20' });
+
+    await buildGateway().createIssue({
+      projectKey: 'ENG',
+      summary: 'Con labels',
+      description: '',
+      issueType: 'Task',
+      labels: ['web', 'seo'],
+    });
+    expect(createBody.fields.labels).toEqual(['web', 'seo']);
+
+    nock(HOST)
+      .get(`${API}/issue/ENG-20`)
+      .reply(200, {
+        id: '10002',
+        key: 'ENG-20',
+        fields: {
+          summary: 'Con metadata',
+          issuetype: { name: 'Task', hierarchyLevel: 0 },
+          status: { name: 'In Progress' },
+          labels: ['web', 'seo'],
+          assignee: { accountId: 'acc-9', displayName: 'Victor' },
+          customfield_10020: [
+            { id: 36, name: 'Sprint 36', state: 'closed' },
+            { id: 69, name: 'Sprint 69', state: 'active' },
+          ],
+        },
+      });
+
+    const mapped = await buildGateway().getIssue('ENG-20');
+    expect(mapped).toMatchObject({
+      labels: ['web', 'seo'],
+      assigneeAccountId: 'acc-9',
+      assigneeName: 'Victor',
+      sprintId: 69,
+      sprintName: 'Sprint 69',
+    });
+  });
 });

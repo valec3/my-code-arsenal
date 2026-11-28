@@ -191,7 +191,7 @@ function item(overrides: Partial<MigrationItem> & { local_ref: string }): Migrat
 
 const MIGRATION: MigrationFile = {
   version: 1,
-  project: 'endogastro',
+  project: 'acme-app',
   description: 'Reportes',
   items: [
     item({ local_ref: 'epic', type: 'Epic', summary: 'EPICA: reportes' }),

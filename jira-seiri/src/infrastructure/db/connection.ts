@@ -24,6 +24,14 @@ export function openDatabase(dbPath: string): Db {
   }
 }
 
+const ISSUE_V2_COLUMNS: ReadonlyArray<{ name: string; definition: string }> = [
+  { name: 'labels', definition: "TEXT NOT NULL DEFAULT '[]'" },
+  { name: 'assignee_account_id', definition: 'TEXT' },
+  { name: 'assignee_display_name', definition: 'TEXT' },
+  { name: 'sprint_id', definition: 'INTEGER' },
+  { name: 'sprint_name', definition: 'TEXT' },
+];
+
 export function applySchema(db: Db): void {
   if (!fs.existsSync(SCHEMA_PATH)) {
     throw new SeiriError('No se encontro schema.sql', 'SCHEMA', SCHEMA_PATH);
@@ -31,12 +39,31 @@ export function applySchema(db: Db): void {
 
   const sql = fs.readFileSync(SCHEMA_PATH, 'utf8');
   try {
+    migrateIssuesToV2(db);
     db.exec(sql);
   } catch (error) {
     throw new SeiriError(
       `Fallo al aplicar el esquema: ${messageOf(error)}`,
       'SCHEMA'
     );
+  }
+}
+
+function migrateIssuesToV2(db: Db): void {
+  const exists = db
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'issues'")
+    .get();
+  if (!exists) {
+    return;
+  }
+
+  const rows = db.prepare('PRAGMA table_info(issues)').all() as Array<{ name: string }>;
+  const existing = new Set(rows.map((row) => row.name));
+
+  for (const column of ISSUE_V2_COLUMNS) {
+    if (!existing.has(column.name)) {
+      db.exec(`ALTER TABLE issues ADD COLUMN ${column.name} ${column.definition}`);
+    }
   }
 }
 

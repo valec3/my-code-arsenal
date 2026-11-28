@@ -7,6 +7,12 @@ dist/
 .env
 projects/*/.env
 
+# Datos y proyectos privados (solo locales)
+migrations/*
+!migrations/.gitkeep
+projects/*
+!projects/_template/
+
 # Estado local generado por la CLI
 *.db
 *.db-wal

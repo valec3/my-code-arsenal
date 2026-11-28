@@ -9,7 +9,7 @@ const TYPES: IssueType[] = [
 ];
 
 const OPTIONS = {
-  project: 'endogastro',
+  project: 'acme-app',
   projectKey: 'ENG',
   host: 'https://acme.atlassian.net',
   days: 30,
@@ -107,5 +107,28 @@ describe('buildContext', () => {
 
     expect(markdown).toContain('JQL: `project = ENG ORDER BY updated DESC`');
     expect(markdown).toContain('_Sin issues sincronizados._');
+  });
+
+  it('incluye sprint, assignee, story points y labels cuando estan presentes', () => {
+    const markdown = buildContext(
+      [
+        issue({
+          key: 'ENG-10',
+          updated: '2026-01-05',
+          summary: 'Login',
+          priority: 'High',
+          storyPoints: 3,
+          sprintName: 'Sprint 69',
+          assigneeName: 'Victor',
+          labels: ['mobile', 'auth'],
+        }),
+      ],
+      TYPES,
+      OPTIONS
+    );
+
+    expect(markdown).toContain(
+      '- [ENG-10] (Task, To Do, High) [3pt] [Sprint: Sprint 69] [@Victor] [mobile, auth] Login'
+    );
   });
 });

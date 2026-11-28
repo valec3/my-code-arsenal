@@ -33,7 +33,7 @@ metadata:
 
 ```json
 {
-  "project": "endogastro",
+  "project": "acme-app",
   "description": "Backlog inicial de autenticación",
   "source": "reunión 2026-10-24",
   "items": [
@@ -43,7 +43,7 @@ metadata:
       "type": "Story",
       "summary": "HU: Usuario restablece su contraseña por email",
       "description": "## Contexto\n...\n\n## Criterios de aceptación\n- [ ] ...",
-      "parent": "ENG-120",
+      "parent": "ACME-120",
       "priority": "High",
       "story_points": 5,
       "labels": ["auth"]
@@ -63,7 +63,7 @@ metadata:
 | `items[].type` | yes | Exact issue type name from `createmeta` |
 | `items[].summary` | yes | Follows `jira-issue-writing` |
 | `items[].description` | no | Markdown; include context and acceptance criteria |
-| `items[].parent` | no | Jira key (`ENG-123`) or `local_ref` from this file |
+| `items[].parent` | no | Jira key (`ACME-123`) or `local_ref` from this file |
 | `items[].priority` | no | Exact priority name from Jira; omit if unknown |
 | `items[].story_points` | no | Number; omit for Epics |
 | `items[].labels` | no | `string[]`, lowercase-hyphen |
@@ -101,7 +101,7 @@ Before writing an item:
 ## Commands
 
 ```bash
-npx tsx src/cli.ts pull endogastro
+npx tsx src/cli.ts pull acme-app
 npx tsx src/cli.ts validate migrations/2026-10-24_auth.json
 npx tsx src/cli.ts validate migrations/2026-10-24_auth.json --threshold 90
 npx tsx src/cli.ts validate migrations/2026-10-24_auth.json --json

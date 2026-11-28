@@ -22,7 +22,7 @@ export function registerTransitionCommand(program: Command): void {
   program
     .command('transition')
     .argument('<project>', 'nombre del proyecto (carpeta en projects/)')
-    .argument('<keys...>', 'issues a mover, por ejemplo ENG-337 ENG-338')
+    .argument('<keys...>', 'issues a mover, por ejemplo ACME-101 ACME-102')
     .description('Mueve issues a otro estado usando las transiciones del workflow')
     .requiredOption('--to <status>', 'estado destino, por ejemplo Done')
     .option('--dry-run', 'muestra la transicion disponible sin tocar Jira', false)

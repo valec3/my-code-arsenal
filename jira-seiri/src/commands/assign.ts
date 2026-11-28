@@ -22,7 +22,7 @@ export function registerAssignCommand(program: Command): void {
     .command('assign')
     .argument('<project>', 'nombre del proyecto (carpeta en projects/)')
     .argument('<accountId>', 'accountId del usuario, obtenido con seiri users')
-    .argument('<keys...>', 'issues a asignar, por ejemplo ENG-346 ENG-347')
+    .argument('<keys...>', 'issues a asignar, por ejemplo ACME-101 ACME-102')
     .description('Asigna issues existentes a un usuario de Jira')
     .option('--dry-run', 'muestra el plan sin asignar en Jira', false)
     .option('--json', 'salida JSON para agentes', false)
@@ -47,8 +47,21 @@ export function registerAssignCommand(program: Command): void {
             log.info(`Proyecto "${project}" -> ${projectKey}`);
           }
 
+          let assigneeName: string | null = null;
+          if (!options.dryRun) {
+            try {
+              const users = await gateway.listAssignableUsers(projectKey);
+              assigneeName =
+                users.find((user) => user.accountId === accountId.trim())?.displayName ?? null;
+            } catch {
+              // Best-effort para enriquecer cache local; no bloquea la asignacion.
+            }
+          }
+
           const report = await assignIssues(gateway, keys, {
             accountId,
+            assigneeName,
+            store,
             dryRun: options.dryRun,
             onIssue: options.json
               ? undefined

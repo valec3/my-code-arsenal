@@ -1,5 +1,6 @@
 import type { CreateIssueInput, Issue, IssueType, JiraField } from '../domain/issue';
 import type {
+  CloseSprintInput,
   CreateSprintInput,
   JiraBoard,
   JiraSprint,
@@ -24,6 +25,7 @@ export interface JiraGateway {
   listSprints(boardId: number, states?: readonly string[]): Promise<JiraSprint[]>;
   createSprint(input: CreateSprintInput): Promise<JiraSprint>;
   startSprint(input: StartSprintInput): Promise<JiraSprint>;
+  closeSprint(input: CloseSprintInput): Promise<JiraSprint>;
   moveIssuesToSprint(sprintId: number, keys: readonly string[]): Promise<void>;
   deleteIssue(key: string): Promise<void>;
 }

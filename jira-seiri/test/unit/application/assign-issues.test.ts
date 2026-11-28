@@ -83,4 +83,44 @@ describe('assignIssues', () => {
       assignIssues(fake.deps, [], { accountId: 'acc-1', dryRun: true })
     ).rejects.toMatchObject({ code: 'VALIDATION' });
   });
+
+  it('actualiza el cache local cuando se provee store', async () => {
+    const fake = buildGateway();
+    let upserted: any = null;
+    const store = {
+      getIssue: (key: string) =>
+        key === 'ENG-346'
+          ? {
+              key: 'ENG-346',
+              projectKey: 'ENG',
+              parentKey: null,
+              summary: 'Test',
+              description: '',
+              issueType: 'Task',
+              hierarchyLevel: 0,
+              status: 'To Do',
+              priority: null,
+              storyPoints: null,
+              jiraCreatedAt: null,
+              jiraUpdatedAt: null,
+            }
+          : null,
+      upsertIssue: (issue: any) => {
+        upserted = issue;
+      },
+    } as any;
+
+    await assignIssues(fake.deps, ['ENG-346'], {
+      accountId: 'acc-1',
+      assigneeName: 'Victor RMM',
+      store,
+      dryRun: false,
+    });
+
+    expect(upserted).toMatchObject({
+      key: 'ENG-346',
+      assigneeAccountId: 'acc-1',
+      assigneeName: 'Victor RMM',
+    });
+  });
 });

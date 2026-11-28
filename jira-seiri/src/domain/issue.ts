@@ -16,6 +16,11 @@ export interface Issue {
   status: string;
   priority: string | null;
   storyPoints: number | null;
+  labels?: string[];
+  assigneeAccountId?: string | null;
+  assigneeName?: string | null;
+  sprintId?: number | null;
+  sprintName?: string | null;
   jiraCreatedAt: string | null;
   jiraUpdatedAt: string | null;
 }
@@ -24,6 +29,7 @@ export interface JiraField {
   id: string;
   name: string;
   custom: boolean;
+  schemaCustom?: string;
 }
 
 export interface CreateIssueInput {
@@ -34,4 +40,5 @@ export interface CreateIssueInput {
   parentKey?: string;
   priority?: string;
   storyPoints?: number;
+  labels?: string[];
 }

@@ -24,7 +24,7 @@ export function registerSprintMoveCommand(program: Command): void {
     .command('sprint-move')
     .argument('<project>', 'nombre del proyecto (carpeta en projects/)')
     .argument('<sprintId>', 'ID del sprint, obtenido con seiri sprints')
-    .argument('<keys...>', 'issues a mover, por ejemplo ENG-353 ENG-354')
+    .argument('<keys...>', 'issues a mover, por ejemplo ACME-101 ACME-102')
     .description('Mueve issues existentes a un sprint')
     .option('--board <id>', 'ID del board si hay mas de uno')
     .option('--dry-run', 'valida el sprint sin mover issues', false)
@@ -55,6 +55,7 @@ export function registerSprintMoveCommand(program: Command): void {
           const report = await moveIssuesToSprint(gateway, projectKey, keys, {
             sprintId,
             boardId,
+            store,
             dryRun: options.dryRun,
             onStart: options.json
               ? undefined

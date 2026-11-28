@@ -192,4 +192,52 @@ describe('SqliteIssueStore', () => {
   it('sanea la query FTS y arma prefijos con OR', () => {
     expect(buildFtsQuery('Marco Legal, Ley 29733')).toBe('marco* OR legal* OR ley* OR 29733*');
   });
+
+  it('persiste labels, assignee y sprint y migra bases v1 a v2', () => {
+    store.saveSnapshot({
+      project: PROJECT,
+      issueTypes: TYPES,
+      issues: [
+        issue({
+          key: 'ENG-9',
+          labels: ['mobile', 'ux'],
+          assigneeAccountId: 'acc-1',
+          assigneeName: 'Victor',
+          sprintId: 69,
+          sprintName: 'Sprint 69',
+        }),
+      ],
+    });
+
+    expect(store.getIssue('ENG-9')).toMatchObject({
+      labels: ['mobile', 'ux'],
+      assigneeAccountId: 'acc-1',
+      assigneeName: 'Victor',
+      sprintId: 69,
+      sprintName: 'Sprint 69',
+    });
+
+    // Simular DB v1 sin columnas nuevas y verificar migracion automatica
+    const legacyPath = path.join(dir, 'legacy.db');
+    const legacyDb = openDatabase(legacyPath);
+    legacyDb.exec(`
+      CREATE TABLE schema_version (version INTEGER PRIMARY KEY, applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
+      CREATE TABLE projects (key TEXT PRIMARY KEY, name TEXT NOT NULL, synced_at DATETIME);
+      CREATE TABLE issue_types (id TEXT PRIMARY KEY, project_key TEXT NOT NULL, name TEXT NOT NULL, hierarchy_level INTEGER NOT NULL DEFAULT 0, subtask INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE issues (
+        key TEXT PRIMARY KEY, project_key TEXT NOT NULL, parent_key TEXT, summary TEXT NOT NULL,
+        description TEXT, issue_type TEXT NOT NULL, hierarchy_level INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'To Do', priority TEXT, story_points REAL,
+        jira_created_at DATETIME, jira_updated_at DATETIME, synced_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      INSERT INTO schema_version (version) VALUES (1);
+    `);
+
+    expect(() => applySchema(legacyDb)).not.toThrow();
+    const cols = legacyDb.prepare('PRAGMA table_info(issues)').all() as Array<{ name: string }>;
+    expect(cols.map((c) => c.name)).toEqual(
+      expect.arrayContaining(['labels', 'assignee_account_id', 'assignee_display_name', 'sprint_id', 'sprint_name'])
+    );
+    closeDatabase(legacyDb);
+  });
 });

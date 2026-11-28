@@ -45,12 +45,12 @@ function sprint(id: number, name: string, state = 'active'): JiraSprint {
 describe('listProjectSprints', () => {
   it('usa el unico board Scrum y ordena los sprints por id', async () => {
     const { fake, gateway } = deps();
-    fake.boards = [board(7, 'Endogastro')];
+    fake.boards = [board(7, 'Acme Board')];
     fake.sprintsByBoard.set(7, [sprint(12, 'Sprint 2'), sprint(11, 'Sprint 1')]);
 
     const report = await listProjectSprints(gateway, 'ENG');
 
-    expect(report.board).toEqual(board(7, 'Endogastro'));
+    expect(report.board).toEqual(board(7, 'Acme Board'));
     expect(report.sprints.map((item) => item.id)).toEqual([11, 12]);
     expect(fake.calls).toEqual([{ boardId: 7, states: SPRINT_STATES }]);
   });

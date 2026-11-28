@@ -111,8 +111,22 @@ function renderIssue(
 
   const indent = '  '.repeat(depth);
   const priority = issue.priority ? `, ${issue.priority}` : '';
+  const tags: string[] = [];
+  if (issue.storyPoints !== null && issue.storyPoints !== undefined) {
+    tags.push(`[${issue.storyPoints}pt]`);
+  }
+  if (issue.sprintName) {
+    tags.push(`[Sprint: ${issue.sprintName}]`);
+  }
+  if (issue.assigneeName) {
+    tags.push(`[@${issue.assigneeName}]`);
+  }
+  if (issue.labels && issue.labels.length > 0) {
+    tags.push(`[${issue.labels.join(', ')}]`);
+  }
+  const suffix = tags.length > 0 ? ` ${tags.join(' ')}` : '';
   lines.push(
-    `${indent}- [${issue.key}] (${issue.issueType}, ${issue.status}${priority}) ${issue.summary}`
+    `${indent}- [${issue.key}] (${issue.issueType}, ${issue.status}${priority})${suffix} ${issue.summary}`
   );
 
   for (const child of children.get(issue.key) ?? []) {

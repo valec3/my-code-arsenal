@@ -1,4 +1,5 @@
 import { SeiriError } from '../domain/errors';
+import type { IssueStore } from '../ports/issue-store';
 import type { JiraGateway } from '../ports/jira-gateway';
 
 export type AssignOutcome = 'ASSIGNED' | 'DRY_RUN' | 'FAILED';
@@ -19,6 +20,8 @@ export interface AssignReport {
 
 export interface AssignOptions {
   accountId: string;
+  assigneeName?: string | null;
+  store?: IssueStore;
   dryRun: boolean;
   onIssue?: (result: AssignIssueResult, index: number, total: number) => void;
 }
@@ -53,6 +56,16 @@ export async function assignIssues(
     } else {
       try {
         await gateway.assignIssue(key, accountId);
+        if (options.store) {
+          const cached = options.store.getIssue(key);
+          if (cached) {
+            options.store.upsertIssue({
+              ...cached,
+              assigneeAccountId: accountId,
+              assigneeName: options.assigneeName ?? cached.assigneeName ?? accountId,
+            });
+          }
+        }
         result = { key, accountId, outcome: 'ASSIGNED' };
       } catch (error) {
         result = {

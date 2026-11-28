@@ -37,7 +37,7 @@ Las skills siguen el formato Agent Skills (`SKILL.md` + frontmatter). opencode l
 2. No inventes keys, prioridades, story points, fechas ni assignees.
 3. No crees duplicados: buscá primero en el contexto.
 4. Escribí solo en `migrations/`. No toques `src/`, `schema.sql` ni otros proyectos.
-5. No ejecutes `apply`, `transition`, `assign`, `sprint-create`, `sprint-start` ni `sprint-move` sin aprobación explícita del humano.
+5. No ejecutes `apply`, `transition`, `assign`, `sprint-create`, `sprint-start`, `sprint-close` ni `sprint-move` sin aprobación explícita del humano.
 6. Español rioplatense para issues; inglés para código, endpoints y nombres de campos.
 7. Si falta contexto, preguntá. No rellenes huecos con suposiciones silenciosas.
 
@@ -57,11 +57,15 @@ npx tsx src/cli.ts assign <proyecto> <accountId> <keys...>
 npx tsx src/cli.ts sprints <proyecto> [--board <id>] [--state active,future,closed]
 npx tsx src/cli.ts sprint-create <proyecto> --name <nombre> [--start YYYY-MM-DD] [--end YYYY-MM-DD] [--dry-run]
 npx tsx src/cli.ts sprint-start <proyecto> <sprintId> [--dry-run]
+npx tsx src/cli.ts sprint-close <proyecto> <sprintId> [--dry-run]
 npx tsx src/cli.ts sprint-move <proyecto> <sprintId> <keys...> --dry-run
 npx tsx src/cli.ts sprint-move <proyecto> <sprintId> <keys...>
+npx tsx src/cli.ts issues <proyecto> [--status ...] [--assignee ...] [--sprint ...] [--epic ...] [--search ...]
+npx tsx src/cli.ts audit <proyecto> [--stale-days 14] [--backlog-days 60] [--epic <key>]
+npx tsx src/cli.ts standup <proyecto> [--days 7] [--stale-days 7] [--sprint ...]
 ```
 
-`init`, `pull`, `validate`, `apply`, `transition`, `users`, `assign`, `sprints`, `sprint-create`, `sprint-start` y `sprint-move` están disponibles.
+`init`, `pull`, `validate`, `apply`, `transition`, `users`, `assign`, `sprints`, `sprint-create`, `sprint-start`, `sprint-close`, `sprint-move`, `issues`, `audit` y `standup` están disponibles.
 
 `validate` sale con `0` si está limpio, `2` ante errores de contrato/jerarquía/parent y `3` si detecta duplicados posibles. Nunca toca la red.
 
@@ -69,9 +73,11 @@ npx tsx src/cli.ts sprint-move <proyecto> <sprintId> <keys...>
 
 `transition` mueve issues existentes usando las transiciones reales del workflow. `--dry-run` consulta Jira y muestra el plan sin escribir; si la issue ya está en el estado destino, la saltea.
 
-`users` lista los usuarios asignables con su `accountId` (el email puede estar oculto). `assign` asigna issues por `accountId`; no resuelve nombres ni emails y no actualiza el cache local.
+`users` lista los usuarios asignables con su `accountId` (el email puede estar oculto). `assign` asigna issues por `accountId` y sincroniza el cache local (write-through).
 
-`sprints` lista los boards con sprints (`scrum` o `simple`) y sus sprints; si hay varios, exige `--board`. `sprint-create` crea un sprint futuro con fechas opcionales en `YYYY-MM-DD`; `sprint-start` lo inicia y saltea el sprint si ya está activo. `sprint-move` valida que el sprint exista y esté abierto, mueve issues por `sprintId` y no actualiza el cache local. Todos requieren Jira Software; crear, iniciar o mover exige el permiso **Manage sprints**.
+`sprints` lista los boards con sprints (`scrum` o `simple`) y sus sprints; si hay varios, exige `--board`. `sprint-create` crea un sprint futuro con fechas opcionales en `YYYY-MM-DD`; `sprint-start` lo inicia y saltea el sprint si ya está activo; `sprint-close` cierra un sprint activo y saltea si ya está cerrado. `sprint-move` valida que el sprint exista y esté abierto, mueve issues en batch de hasta 50 keys y sincroniza el cache local. Todos requieren Jira Software; crear, iniciar, cerrar o mover exige el permiso **Manage sprints**.
+
+`issues`, `audit` y `standup` corren 100% offline sobre el SQLite local: filtran issues con FTS5, auditan WIP zombi / backlog envejecido / avance por épica y arman el resumen diario del equipo.
 
 ## Portabilidad
 

@@ -26,3 +26,10 @@ export interface StartSprintInput {
   startDate?: string | null;
   endDate?: string | null;
 }
+
+export interface CloseSprintInput {
+  id: number;
+  name: string;
+  startDate?: string | null;
+  endDate?: string | null;
+}

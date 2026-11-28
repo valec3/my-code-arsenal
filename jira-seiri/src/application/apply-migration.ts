@@ -177,6 +177,7 @@ export async function applyMigration(
         parentKey: parentKey ?? undefined,
         priority: item.priority,
         storyPoints: item.story_points,
+        labels: item.labels,
       });
 
       const issue = await readCreatedIssue(gateway, response.key, {
@@ -339,6 +340,7 @@ async function readCreatedIssue(
       status: 'Unknown',
       priority: context.item.priority ?? null,
       storyPoints: context.item.story_points ?? null,
+      labels: context.item.labels ?? [],
       jiraCreatedAt: null,
       jiraUpdatedAt: null,
     };

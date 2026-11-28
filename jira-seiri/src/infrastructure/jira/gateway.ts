@@ -1,6 +1,7 @@
 import { SeiriError } from '../../domain/errors';
 import type { CreateIssueInput, Issue, IssueType, JiraField } from '../../domain/issue';
 import type {
+  CloseSprintInput,
   CreateSprintInput,
   JiraBoard,
   JiraSprint,
@@ -30,6 +31,7 @@ const AGILE_PAGE_SIZE = 50;
 
 export interface JiraGatewayOptions {
   storyPointsField?: string;
+  sprintField?: string;
 }
 
 export class HttpJiraGateway implements JiraGateway {
@@ -119,6 +121,7 @@ export class HttpJiraGateway implements JiraGateway {
       id: field.id,
       name: field.name,
       custom: field.custom ?? false,
+      schemaCustom: field.schema?.custom,
     }));
   }
 
@@ -135,6 +138,9 @@ export class HttpJiraGateway implements JiraGateway {
     }
     if (input.priority) {
       fields.priority = { name: input.priority };
+    }
+    if (input.labels && input.labels.length > 0) {
+      fields.labels = input.labels;
     }
     if (input.storyPoints !== undefined) {
       if (!this.options.storyPointsField) {
@@ -286,9 +292,20 @@ export class HttpJiraGateway implements JiraGateway {
   }
 
   async startSprint(input: StartSprintInput): Promise<JiraSprint> {
+    return this.updateSprintState(input, 'active');
+  }
+
+  async closeSprint(input: CloseSprintInput): Promise<JiraSprint> {
+    return this.updateSprintState(input, 'closed');
+  }
+
+  private async updateSprintState(
+    input: StartSprintInput | CloseSprintInput,
+    state: 'active' | 'closed'
+  ): Promise<JiraSprint> {
     const payload: Record<string, unknown> = {
       name: input.name,
-      state: 'active',
+      state,
     };
     if (input.startDate) {
       payload.startDate = input.startDate;
@@ -322,6 +339,7 @@ export class HttpJiraGateway implements JiraGateway {
   private mapIssue(dto: JiraIssueDto): Issue {
     const fields = dto.fields ?? {};
     const issueType = fields.issuetype ?? {};
+    const sprint = this.readSprint(fields);
 
     return {
       key: dto.key,
@@ -334,9 +352,46 @@ export class HttpJiraGateway implements JiraGateway {
       status: fields.status?.name ?? 'Unknown',
       priority: fields.priority?.name ?? null,
       storyPoints: this.readStoryPoints(fields),
+      labels: Array.isArray(fields.labels)
+        ? fields.labels.filter((label): label is string => typeof label === 'string')
+        : [],
+      assigneeAccountId: fields.assignee?.accountId ?? null,
+      assigneeName: fields.assignee?.displayName ?? null,
+      sprintId: sprint?.id ?? null,
+      sprintName: sprint?.name ?? null,
       jiraCreatedAt: fields.created ?? null,
       jiraUpdatedAt: fields.updated ?? null,
     };
+  }
+
+  private readSprint(fields: JiraIssueFieldsDto): { id: number; name: string } | null {
+    const raw =
+      (this.options.sprintField ? fields[this.options.sprintField] : undefined) ??
+      fields.sprint ??
+      findSprintFieldValue(fields);
+
+    if (!raw) {
+      return null;
+    }
+
+    const candidates = Array.isArray(raw) ? raw : [raw];
+    const valid = candidates.filter(isSprintValue);
+    if (valid.length === 0) {
+      return null;
+    }
+
+    const active = valid.find((sprint) => sprint.state.toLowerCase() === 'active');
+    if (active) {
+      return { id: active.id, name: active.name };
+    }
+
+    const future = valid.find((sprint) => sprint.state.toLowerCase() === 'future');
+    if (future) {
+      return { id: future.id, name: future.name };
+    }
+
+    const latest = valid[valid.length - 1];
+    return { id: latest.id, name: latest.name };
   }
 
   private readStoryPoints(fields: JiraIssueFieldsDto): number | null {
@@ -347,6 +402,36 @@ export class HttpJiraGateway implements JiraGateway {
     const value = fields[this.options.storyPointsField];
     return typeof value === 'number' ? value : null;
   }
+}
+
+interface SprintFieldEntry {
+  id: number;
+  name: string;
+  state: string;
+}
+
+function isSprintValue(value: unknown): value is SprintFieldEntry {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.id === 'number' &&
+    typeof candidate.name === 'string' &&
+    typeof candidate.state === 'string'
+  );
+}
+
+function findSprintFieldValue(fields: JiraIssueFieldsDto): unknown {
+  for (const [key, value] of Object.entries(fields)) {
+    if (!key.startsWith('customfield_') || !Array.isArray(value) || value.length === 0) {
+      continue;
+    }
+    if (isSprintValue(value[0])) {
+      return value;
+    }
+  }
+  return null;
 }
 
 function projectKeyOf(issueKey: string): string {

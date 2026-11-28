@@ -13,7 +13,7 @@ import {
   readSchemaVersion,
 } from '../infrastructure/db/connection';
 
-const ENV_EXAMPLE_FALLBACK = 'JIRA_PROJECT_KEY=ENG\n';
+const ENV_EXAMPLE_FALLBACK = 'JIRA_PROJECT_KEY=ACME\n';
 
 export interface InitProjectResult {
   project: string;

@@ -3,11 +3,11 @@ import type { Command } from 'commander';
 import { defaultJql, pullProject } from '../application/pull-project';
 import { loadProjectEnv } from '../config/env';
 import { projectContextPath, projectDbPath } from '../config/paths';
-import { SeiriError } from '../domain/errors';
 import { applySchema, closeDatabase, openDatabase } from '../infrastructure/db/connection';
 import { SqliteIssueStore } from '../infrastructure/db/issue-store';
 import { createJiraGateway } from '../infrastructure/jira/gateway';
 import { log } from '../shared/logger';
+import { parsePositiveInt } from '../shared/parse';
 
 interface PullCommandOptions {
   days: string;
@@ -63,13 +63,4 @@ export function registerPullCommand(program: Command): void {
         closeDatabase(db);
       }
     });
-}
-
-function parsePositiveInt(value: string, flag: string): number {
-  const parsed = Number.parseInt(value, 10);
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    throw new SeiriError(`${flag} debe ser un entero positivo`, 'VALIDATION');
-  }
-
-  return parsed;
 }

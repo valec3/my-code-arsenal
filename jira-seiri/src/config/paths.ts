@@ -14,7 +14,7 @@ export function assertProjectName(project: string): void {
     throw new SeiriError(
       `Nombre de proyecto invalido: "${project}"`,
       'INVALID_PROJECT',
-      'Usa kebab-case: minusculas, numeros y guiones. Ejemplo: endogastro'
+      'Usa kebab-case: minusculas, numeros y guiones. Ejemplo: acme-app'
     );
   }
 }
