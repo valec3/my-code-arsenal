@@ -1,0 +1,37 @@
+version: 1
+workspace: template
+
+documents_dir: ./documents
+state_db: ./.sentinel.db
+
+registry:
+  - doc_id: privacy-policy
+    title: Generic Privacy Notice & Data Processing Policy
+    file: privacy_policy.md
+    category: privacy_notice
+    owner: dpo@example.com
+    ruleset: rulesets/dpo_baseline.yaml
+    review_due: "2026-12-31"
+    remind_days_before: [30, 7]
+
+calendar:
+  provider: google_calendar   # "google_calendar" | "ics"
+  calendar_id_env: GOOGLE_CALENDAR_ID
+  ics_output_dir: ./calendar_exports
+  timezone: America/Lima
+  default_duration_minutes: 30
+
+notion:
+  enabled: false
+  token_env: NOTION_TOKEN
+  database_id_env: NOTION_DATABASE_ID
+
+notifications:
+  - type: stdout
+    enabled: true
+    notify_on: [audit_fail, due_soon, summary]
+  - type: telegram
+    enabled: false
+    bot_token_env: TELEGRAM_BOT_TOKEN
+    chat_id_env: TELEGRAM_CHAT_ID
+    notify_on: [audit_fail, due_soon]

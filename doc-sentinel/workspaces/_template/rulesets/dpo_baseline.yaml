@@ -1,0 +1,36 @@
+version: 1
+name: dpo_baseline
+description: Generic baseline compliance ruleset for privacy notices and consent documents.
+
+rules:
+  - id: purpose-stated
+    title: Explicit processing purpose
+    severity: error
+    check_type: any_pattern
+    patterns:
+      - "(?i)(finalidad|purpose of processing|propósito)"
+    remediation: State the explicit purpose for collecting and processing personal data.
+
+  - id: retention-period
+    title: Data retention period defined
+    severity: error
+    check_type: any_pattern
+    patterns:
+      - "(?i)(plazo de conservación|retention period|tiempo de conservación|se conservarán)"
+    remediation: Specify how long personal data will be stored or the criteria used to determine retention.
+
+  - id: data-subject-rights
+    title: Data subject rights & revocation channel
+    severity: error
+    check_type: any_pattern
+    patterns:
+      - "(?i)(derechos arco|rectificación|supresión|revocación|right to erasure|opt-out)"
+    remediation: Describe how individuals can exercise access, rectification, cancellation, or revocation rights.
+
+  - id: no-blank-placeholders
+    title: No unresolved template placeholders
+    severity: error
+    check_type: forbidden_pattern
+    patterns:
+      - "\\[TODO\\]|\\[COMPLETAR\\]|XXX_PLACEHOLDER"
+    remediation: Replace all draft placeholders before approving the document.

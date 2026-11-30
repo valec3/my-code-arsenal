@@ -1,0 +1,20 @@
+version: 1
+name: consent_baseline
+description: Example declarative ruleset for informed consent or authorization documents.
+
+rules:
+  - id: explicit-consent-grant
+    title: Explicit voluntary consent statement
+    severity: error
+    check_type: any_pattern
+    patterns:
+      - "(?i)(otorgo mi consentimiento|consentimiento informado|freely give consent)"
+    remediation: Add an unambiguous affirmative consent statement.
+
+  - id: revocation-mechanism
+    title: Right to revoke consent
+    severity: error
+    check_type: any_pattern
+    patterns:
+      - "(?i)(revocar|retirar su consentimiento|withdraw consent)"
+    remediation: Specify the channel and procedure to revoke consent at any time.
