@@ -66,3 +66,60 @@ python -m venv .venv
 .\.venv\Scripts\pytest.exe -v
 .\.venv\Scripts\ruff.exe check src tests
 ```
+
+---
+
+## Guía de Integraciones (Capa Gratuita)
+
+Todas las credenciales van aisladas en `workspaces/<nombre>/.env` (ignorado por Git).
+
+### 1. Google Calendar (`sync-calendar`)
+
+Tenés dos formas de autenticarte (elegí una en `workspaces/<nombre>/.env`):
+
+* **Opción A — Service Account (recomendada para CLI/cron)**:
+  1. En Google Cloud Console habilitá **Google Calendar API** y creá una **Service Account** con su clave JSON (guardala fuera de Git o en una ruta local segura).
+  2. En **Google Calendar (web) → Configuración y uso compartido** de tu calendario, agregá el correo de la Service Account (`...@...iam.gserviceaccount.com`) con permiso **Hacer cambios en eventos**.
+  3. Configurá en `.env`:
+     ```dotenv
+     GOOGLE_CALENDAR_ID=tu_correo@gmail.com
+     GOOGLE_SERVICE_ACCOUNT_FILE=C:\ruta\segura\sa-calendar.json
+     ```
+* **Opción B — OAuth2 Refresh Token**:
+  ```dotenv
+  GOOGLE_CALENDAR_ID=primary
+  GOOGLE_CLIENT_ID=...
+  GOOGLE_CLIENT_SECRET=...
+  GOOGLE_REFRESH_TOKEN=...
+  ```
+
+Verificá primero sin escribir nada con `.\.venv\Scripts\doc-sentinel.exe sync-calendar mi-empresa --dry-run` (o usá `--ics-only` para exportar `.ics` sin credenciales).
+
+### 2. Notion — Matriz de Cumplimiento (`sync-notion`)
+
+1. Creá una **Internal Integration** en [notion.so/my-integrations](https://www.notion.so/my-integrations) y copiá el token (`NOTION_TOKEN`).
+2. Creá una **Database** en Notion con estas **8 propiedades exactas**:
+   * `Title` (*Title*)
+   * `Doc ID` (*Text / Rich text*)
+   * `Category` (*Select*)
+   * `Owner` (*Text / Rich text*)
+   * `Status` (*Select* — opciones: `Compliant`, `Due Soon`, `Non-Compliant`)
+   * `Review Due` (*Date*)
+   * `SHA256` (*Text / Rich text*)
+   * `Failed Rules` (*Text / Rich text*)
+3. En la página de esa base de datos (`••• → Connections`), vinculá tu integración y copiá el `NOTION_DATABASE_ID` de la URL.
+4. Activá `notion.enabled: true` en `workspaces/<nombre>/sentinel.yaml` y cargá las variables en `.env`:
+   ```dotenv
+   NOTION_TOKEN=ntn_...
+   NOTION_DATABASE_ID=...
+   ```
+5. Probá el plan con `.\.venv\Scripts\doc-sentinel.exe sync-notion mi-empresa --dry-run`.
+
+### 3. Telegram — Alertas de Auditoría (`audit --notify`)
+
+1. Creá un bot con `@BotFather` en Telegram para obtener `TELEGRAM_BOT_TOKEN`.
+2. Escribile un mensaje al bot y consultá `https://api.telegram.org/bot<TOKEN>/getUpdates` para obtener tu `TELEGRAM_CHAT_ID`.
+3. Activá `enabled: true` en el bloque `notifications` (`type: telegram`) de `workspaces/<nombre>/sentinel.yaml`, completá `.env` y ejecutá:
+   ```powershell
+   .\.venv\Scripts\doc-sentinel.exe audit mi-empresa --notify
+   ```
