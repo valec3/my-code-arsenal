@@ -1,0 +1,23 @@
+version: 1
+dataset: my_dataset
+source_table: my_source_table
+description: Declarative quality and DPO contract.
+
+columns:
+  - name: id
+    type: string
+    pii:
+      category: direct_identifier
+      strategy: hmac_sha256
+    checks:
+      not_null: true
+      unique: true
+
+  - name: status
+    type: string
+    pii:
+      category: non_pii
+      strategy: none
+    checks:
+      not_null: true
+      accepted_values: ["ACTIVE", "INACTIVE"]

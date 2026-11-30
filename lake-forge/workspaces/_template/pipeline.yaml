@@ -1,0 +1,47 @@
+version: 1
+workspace: template
+
+source:
+  # Supported types: "file" (CSV/Parquet) | "mariadb"
+  type: file
+  base_path: ./data/raw
+  # For mariadb:
+  # host_env: MARIADB_HOST
+  # port_env: MARIADB_PORT
+  # user_env: MARIADB_USER
+  # password_env: MARIADB_PASSWORD
+  # database_env: MARIADB_DATABASE
+
+datasets:
+  - name: example_users
+    source_table: example_users.csv
+    contract: contracts/example_users.yaml
+
+engine:
+  duckdb_path: ./data/lake.duckdb
+  bronze_dir: ./data/bronze
+  silver_dir: ./data/silver
+  gold_dir: ./data/gold
+  pii_salt_env: LAKE_FORGE_PII_SALT
+
+models:
+  silver_dir: ./models/silver
+  gold_dir: ./models/gold
+
+sinks:
+  - type: parquet
+    enabled: true
+  - type: postgres
+    enabled: false
+    url_env: POSTGRES_SINK_URL
+    schema: analytics
+    publish_layers: [gold]
+
+notifications:
+  - type: stdout
+    enabled: true
+  - type: telegram
+    enabled: false
+    bot_token_env: TELEGRAM_BOT_TOKEN
+    chat_id_env: TELEGRAM_CHAT_ID
+    notify_on: [failure, quality_breach, summary]

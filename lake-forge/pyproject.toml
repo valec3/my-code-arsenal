@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lake-forge"
+version = "0.1.0"
+description = "Generic, local-first Lakehouse, Data Quality & DPO Privacy CLI powered by DuckDB."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "duckdb>=1.1.0",
+    "httpx>=0.27.2",
+    "psycopg[binary]>=3.2.0",
+    "pyarrow>=17.0.0",
+    "pydantic>=2.9.0",
+    "pymysql>=1.1.1",
+    "python-dotenv>=1.0.1",
+    "pyyaml>=6.0.2",
+    "rich>=13.9.0",
+    "typer>=0.12.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.7.0",
+]
+
+[project.scripts]
+lake-forge = "lake_forge.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

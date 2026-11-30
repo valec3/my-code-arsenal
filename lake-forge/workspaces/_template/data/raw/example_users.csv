@@ -1,0 +1,4 @@
+user_id,email,age,country_code,internal_notes
+u-001,ana.perez@example.com,29,PE,vip_flag
+u-002,luis.gomez@example.com,44,AR,standard
+u-003,sofia.diaz@example.com,31,CL,follow_up

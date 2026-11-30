@@ -1,0 +1,47 @@
+version: 1
+dataset: example_users
+source_table: example_users.csv
+description: Example generic dataset contract demonstrating DPO PII policies and quality checks.
+
+columns:
+  - name: user_id
+    type: string
+    pii:
+      category: direct_identifier
+      strategy: hmac_sha256
+    checks:
+      not_null: true
+      unique: true
+
+  - name: email
+    type: string
+    pii:
+      category: direct_identifier
+      strategy: mask
+    checks:
+      not_null: true
+
+  - name: age
+    type: integer
+    pii:
+      category: quasi_identifier
+      strategy: bucket
+      bucket_size: 10
+    checks:
+      min: 0
+      max: 120
+
+  - name: country_code
+    type: string
+    pii:
+      category: non_pii
+      strategy: none
+    checks:
+      not_null: true
+      accepted_values: ["PE", "AR", "CL", "CO", "MX", "US", "ES"]
+
+  - name: internal_notes
+    type: string
+    pii:
+      category: sensitive
+      strategy: drop
