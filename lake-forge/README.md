@@ -77,3 +77,83 @@ Copy-Item workspaces/mi-proyecto/.env.example workspaces/mi-proyecto/.env
 .\.venv\Scripts\pytest.exe -v
 .\.venv\Scripts\ruff.exe check src tests
 ```
+
+---
+
+## Visualización BI: Metabase OSS + Gemini AI (sobre Supabase `analytics`)
+
+Una vez que `PostgresSink` publica tus tablas Gold (ya anonimizadas y agregadas) en el schema `analytics`, podés conectar **Metabase OSS** con **Metabot (Gemini AI)** sin exponer PII ni escribir código frontend.
+
+### 1. Crear usuario solo lectura en Supabase
+
+Ejecutá en el **SQL Editor** de Supabase:
+
+```sql
+CREATE ROLE metabase_ro WITH LOGIN PASSWORD 'PON_UNA_PASSWORD_FUERTE_AQUI';
+
+GRANT USAGE ON SCHEMA analytics TO metabase_ro;
+GRANT SELECT ON ALL TABLES IN SCHEMA analytics TO metabase_ro;
+
+-- Mantiene SELECT automático cuando lake-forge recree las tablas Gold
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA analytics
+GRANT SELECT ON TABLES TO metabase_ro;
+```
+
+> Al conectar desde Metabase usando el **Session Pooler** de Supabase (puerto `5432`, IPv4), el usuario debe incluir tu project-ref: `metabase_ro.<project-ref>`.
+
+### 2. Desplegar Metabase en Dokploy (`docker-compose.yml`)
+
+Creá un servicio **Compose** en Dokploy (sin publicar `:3000` en el host para evitar colisión con Dokploy; exponelo vía **Domains** apuntando al servicio `metabase`, puerto `3000`):
+
+```yaml
+services:
+  metabase:
+    image: metabase/metabase:latest
+    restart: unless-stopped
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase_app
+      MB_DB_PORT: 5432
+      MB_DB_USER: metabase
+      MB_DB_PASS: ${METABASE_DB_PASS}
+      MB_DB_HOST: metabase-db
+      JAVA_TIMEZONE: America/Lima
+    depends_on:
+      metabase-db:
+        condition: service_healthy
+    networks:
+      - dokploy-network
+
+  metabase-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: metabase_app
+      POSTGRES_USER: metabase
+      POSTGRES_PASSWORD: ${METABASE_DB_PASS}
+    volumes:
+      - metabase_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U metabase -d metabase_app"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dokploy-network
+
+volumes:
+  metabase_pg_data:
+
+networks:
+  dokploy-network:
+    external: true
+```
+
+En **Environment** de Dokploy definí `METABASE_DB_PASS=<password_segura>`.
+
+### 3. Activar Gemini AI (Metabot)
+
+1. Conectá la base **PostgreSQL** en Metabase usando `metabase_ro.<project-ref>` (solo verá el schema `analytics`).
+2. Entrá a **Admin Settings → Settings → AI / LLM** (Metabase 60+ OSS).
+3. Seleccioná **Google Gemini** y pegá tu API key.
+4. Usá **`Ctrl+E`** / **`Cmd+E`** para consultar tus tablas Gold en lenguaje natural.
