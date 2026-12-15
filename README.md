@@ -28,6 +28,7 @@ A diferencia de los monorepos tradicionales sobrecargados con herramientas como 
 | **`lake-forge`** | Python, DuckDB, PyArrow, Pydantic | Motor genérico de Lakehouse, Calidad de Datos y Privacidad (DPO) con skills para Gemini/Antigravity. | 🚀 MVP Listo | [Explorar 📂](./lake-forge) |
 | **`doc-sentinel`** | Python, PyPDF, python-docx, Google Calendar | Auditor genérico de Gobierno Documental, Reglamentos y DPO con sincronización a Google Calendar y skills para Gemini/Antigravity. | 🚀 MVP Listo | [Explorar 📂](./doc-sentinel) |
 | **`ops-sentinel`** | Python, httpx, Typer, SQLite | Torre de control genérica de Operaciones TI: watchdog HTTP/SSL/Backups, auditoría de accesos y alertas Telegram/Discord/Notion. | 🚀 MVP Listo | [Explorar 📂](./ops-sentinel) |
+| **`arch-ledger`** | Python, DuckDB, Pydantic, Typer | Minería de Git (hotspots, acoplamiento, bus factor, DORA) y gobierno de ADRs con impacto DPO para Lead Tech / CTO. | 🚀 MVP Listo | [Explorar 📂](./arch-ledger) |
 
 ---
 
