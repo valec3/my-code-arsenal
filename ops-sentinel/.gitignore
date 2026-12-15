@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets & private workspaces (only _template is tracked in Git)
+.env
+workspaces/*
+!workspaces/_template/

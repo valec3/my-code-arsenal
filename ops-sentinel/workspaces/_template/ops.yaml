@@ -1,0 +1,44 @@
+version: 1
+workspace: template
+state_db: ./.ops.db
+access_roster: ./access_roster.yaml
+
+http_targets:
+  - id: example-web
+    name: Example Public Website
+    url: https://example.com
+    expected_status: 200
+    timeout_seconds: 5.0
+
+ssl_targets:
+  - id: example-ssl
+    name: Example TLS Certificate
+    host: example.com
+    port: 443
+    warn_days_before: 21
+
+backup_targets: []
+  # - id: db-daily-backup
+  #   name: Daily DB Dump
+  #   path_glob: ./backups/*.sql.gz
+  #   max_age_hours: 26
+  #   min_size_bytes: 1024
+
+cmdb:
+  enabled: false
+  token_env: NOTION_TOKEN
+  database_id_env: NOTION_CMDB_DATABASE_ID
+
+notifications:
+  - type: stdout
+    enabled: true
+    notify_on: [critical, warning, summary]
+  - type: telegram
+    enabled: false
+    bot_token_env: TELEGRAM_BOT_TOKEN
+    chat_id_env: TELEGRAM_CHAT_ID
+    notify_on: [critical, warning]
+  - type: discord
+    enabled: false
+    webhook_url_env: DISCORD_WEBHOOK_URL
+    notify_on: [critical, warning]

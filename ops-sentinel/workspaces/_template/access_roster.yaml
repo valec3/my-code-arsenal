@@ -1,0 +1,15 @@
+version: 1
+review_max_age_days: 90
+
+people:
+  - person_id: user-01
+    role: IT Lead
+    employment_status: active
+    last_reviewed: "2026-12-01"
+    accounts:
+      - system: main-erp
+        access_level: admin
+        status: active
+      - system: cloud-console
+        access_level: admin
+        status: active
